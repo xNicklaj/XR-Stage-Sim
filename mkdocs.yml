@@ -2,3 +2,12 @@ site_name: XR Stage Sim
 site_url: https://xnicklaj.github.io/XR-Stage-Sim/
 docs_dir: docs
 strict: true
+theme:
+  name: mkdocs
+  custom_dir: theme
+  color_mode: dark
+  # Keeps code readable if another site on the same domain saved the light theme.
+  hljs_style: github-dark
+  nav_style: dark
+extra_css:
+  - css/editor.css

@@ -42,11 +42,25 @@ jobs:
         env:
           DIVERSION_KEY: ${{ secrets.DIVERSION_KEY }}
         run: |
-          # Logs are public and the sign-in output may show account details.
-          dv --agent --bkg > /dev/null 2>&1
-          sleep 2
-          dv authenticate "$DIVERSION_KEY" > /dev/null 2>&1 ||
-            { echo "::error::Could not sign in to Diversion"; exit 1; }
+          # Logs are public and the sign-in output may show account details, so only show status codes.
+          if [[ -z "$DIVERSION_KEY" ]]; then
+            echo "::error::The DIVERSION_KEY secret is missing or empty"; exit 1
+          elif [[ "$DIVERSION_KEY" =~ [[:space:]] ]]; then
+            echo "::error::The DIVERSION_KEY secret contains a space or line break"; exit 1
+          fi
+          # 204 means the API accepts the token. The header comes from stdin to keep it off the command line.
+          api=$(curl -s -o /dev/null -w '%{http_code}' -H @- https://api.diversion.dev/v0/auth/test \
+            <<< "Authorization: Bearer $DIVERSION_KEY") || true
+          dv --agent --bkg > /dev/null 2>&1 || { echo "::error::Could not start Diversion (exit code $?)"; exit 1; }
+          # The agent may need a moment before it can sign in.
+          for attempt in {1..10}; do
+            sleep 2
+            code=0
+            dv authenticate "$DIVERSION_KEY" > /dev/null 2>&1 || code=$?
+            if [[ $code == 0 ]]; then echo "Signed in on attempt $attempt"; exit 0; fi
+          done
+          echo "::error::Could not sign in to Diversion (API status $api, dv exit code $code)"
+          exit 1
 
       - name: Check for a new release commit
         id: check

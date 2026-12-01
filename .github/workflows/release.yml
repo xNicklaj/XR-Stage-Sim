@@ -1,0 +1,163 @@
+name: Release
+
+# Diversion can't start this workflow, so it checks the release branch on a schedule.
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # The only job that gets the Diversion token. It can't write to GitHub.
+  fetch:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    outputs:
+      commit: ${{ steps.check.outputs.commit }}
+      version: ${{ steps.package.outputs.version }}
+    env:
+      DV_REPO: dv.repo.f346bb85-8c8c-4435-81a9-9a0027901afa
+      DIVERSION_NO_PROMPT: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install Diversion
+        run: |
+          curl -fsSL https://get.diversion.dev/unix | bash
+          echo "$HOME/.diversion/bin" >> "$GITHUB_PATH"
+
+      - name: Sign in to Diversion
+        env:
+          DIVERSION_KEY: ${{ secrets.DIVERSION_KEY }}
+        run: |
+          # Logs are public and the sign-in output may show account details.
+          dv --agent --bkg > /dev/null 2>&1
+          sleep 2
+          dv authenticate "$DIVERSION_KEY" > /dev/null 2>&1 ||
+            { echo "::error::Could not sign in to Diversion"; exit 1; }
+
+      - name: Check for a new release commit
+        id: check
+        run: |
+          # Diversion's API doesn't find branches by name, so look it up in the list.
+          commit=$(dv api "/repos/$DV_REPO/branches" 2> /dev/null |
+            jq -er '.items[] | select(.branch_name == "release" and (.is_deleted | not)) | .commit_id') ||
+            { echo "::error::Could not find the release branch in Diversion"; exit 1; }
+          site="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}"
+          published=$(curl -fsSL "$site/commit.txt" || true)
+          if [[ "$GITHUB_EVENT_NAME" == schedule && "$commit" == "$published" ]]; then
+            echo "$commit is already published"
+          else
+            echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download the plugins and public docs
+        if: steps.check.outputs.commit
+        env:
+          COMMIT: ${{ steps.check.outputs.commit }}
+        run: |
+          dv download --dir "$RUNNER_TEMP/src" --repo "$DV_REPO" --ref "$COMMIT" --full-files -- \
+            'Plugins/XRStageSim/...' 'Plugins/XRStageLink/...' \
+            'Plugins/XRStageMoire/...' 'Plugins/StageTwinMoire/...' 'Docs/Public/...'
+          test -f "$RUNNER_TEMP/src/Docs/Public/index.md" ||
+            { echo "::error::Docs/Public/index.md is missing"; exit 1; }
+          echo "$COMMIT" > "$RUNNER_TEMP/src/Docs/Public/commit.txt"
+
+      # Also checks the plugins and docs for private details, before anything is uploaded.
+      - name: Check and package the plugins
+        id: package
+        if: steps.check.outputs.commit
+        env:
+          PRIVATE_WORDS: ${{ secrets.PRIVATE_WORDS }}
+        run: |
+          python3 -m unittest
+          version=$(python3 package.py "$RUNNER_TEMP/src" "$RUNNER_TEMP/release")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      # Artifacts of a public repo are public: only add files meant for release.
+      - uses: actions/upload-artifact@v7
+        if: steps.check.outputs.commit
+        with:
+          name: plugins
+          path: ${{ runner.temp }}/release
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        if: steps.check.outputs.commit
+        with:
+          name: docs
+          path: ${{ runner.temp }}/src/Docs/Public
+          if-no-files-found: error
+
+  build-docs:
+    needs: fetch
+    if: needs.fetch.outputs.commit
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: docs
+          path: docs
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: |
+          pip install mkdocs==1.6.1
+          mkdocs build
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  release:
+    needs: [fetch, build-docs]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: plugins
+          path: plugins
+      - name: Create the release if this version is new
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.fetch.outputs.version }}
+        run: |
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            echo "::notice::v$VERSION is already released, so only the docs are updated"
+          else
+            gh release create "v$VERSION" "plugins/XRStagePlugins-$VERSION.zip" \
+              --target "$GITHUB_SHA" --title "v$VERSION" --notes-file plugins/notes.md
+          fi
+
+  # Last, because the site's commit.txt marks the commit as done: a failed release is tried again.
+  deploy-docs:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

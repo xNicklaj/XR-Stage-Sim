@@ -1,0 +1,4 @@
+site_name: XR Stage Sim
+site_url: https://xnicklaj.github.io/XR-Stage-Sim/
+docs_dir: docs
+strict: true

@@ -57,18 +57,31 @@ jobs:
             sleep 2
             code=0
             dv authenticate "$DIVERSION_KEY" > /dev/null 2>&1 || code=$?
-            if [[ $code == 0 ]]; then echo "Signed in on attempt $attempt"; exit 0; fi
+            if [[ $code == 0 ]]; then echo "Signed in on attempt $attempt (API status $api)"; exit 0; fi
           done
           echo "::error::Could not sign in to Diversion (API status $api, dv exit code $code)"
           exit 1
 
       - name: Check for a new release commit
         id: check
+        env:
+          DIVERSION_KEY: ${{ secrets.DIVERSION_KEY }}
         run: |
           # Diversion's API doesn't find branches by name, so look it up in the list.
-          commit=$(dv api "/repos/$DV_REPO/branches" 2> /dev/null |
-            jq -er '.items[] | select(.branch_name == "release" and (.is_deleted | not)) | .commit_id') ||
-            { echo "::error::Could not find the release branch in Diversion"; exit 1; }
+          # Don't print the answers: they include account details.
+          branches="$RUNNER_TEMP/branches.json"
+          api=$(curl -s -o "$branches" -w '%{http_code}' -H @- "https://api.diversion.dev/v0/repos/$DV_REPO/branches" \
+            <<< "Authorization: Bearer $DIVERSION_KEY") || true
+          if [[ "$api" != 200 ]]; then
+            code=0
+            dv api "/repos/$DV_REPO/branches" > /dev/null 2> "$RUNNER_TEMP/dv-error.txt" || code=$?
+            dv_status=$(grep -oE 'HTTP [0-9]{3}' "$RUNNER_TEMP/dv-error.txt" | head -n 1) || true
+            echo "::error::Could not read the branches (API status $api, dv exit code $code, dv status ${dv_status:-none})"
+            exit 1
+          fi
+          commit=$(jq -er '.items[] | select(.branch_name == "release" and (.is_deleted | not)) | .commit_id' \
+            "$branches" 2> /dev/null) ||
+            { echo "::error::Diversion sent the branches, but release isn't one of them"; exit 1; }
           site="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}"
           published=$(curl -fsSL "$site/commit.txt" || true)
           if [[ "$GITHUB_EVENT_NAME" == schedule && "$commit" == "$published" ]]; then

@@ -208,6 +208,12 @@ html.light, html.rust, html.coal, html.navy, html.ayu {
     font-size: 16px;
 }
 
+.content main > p,
+.content main > ul,
+.content main > ol {
+    line-height: 1.6;
+}
+
 .content main li + li {
     margin-top: 4px;
 }

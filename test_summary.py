@@ -47,13 +47,22 @@ class SummaryTest(unittest.TestCase):
         (self.src / "index.md").unlink()
         self.assertIn("index.md is missing", self.fail_message())
 
-    def test_page_in_subfolder(self):
-        self.write("sub/page.md", "# Page\n")
-        self.assertIn("sub/page.md", self.fail_message())
+    def test_title_from_file_name_when_no_heading(self):
+        (self.src / "index.md").write_text("Just prose\n", "utf-8")
+        self.write("vr-setup.md", "## Only a second level\n")
+        self.write("old_notes.md", "<img src=a.png>\n")
+        self.assertEqual(
+            self.summary(),
+            "# Summary\n\n- [Home](index.md)\n- [Old notes](old_notes.md)\n- [Vr setup](vr-setup.md)\n",
+        )
 
-    def test_page_without_title(self):
-        self.write("setup.md", "## Only a second level\n")
-        self.assertIn("setup.md: no '# ' title", self.fail_message())
+    def test_fenced_code_is_not_a_title_or_a_link(self):
+        self.write("a.md", "```\n# not a title\n[x](missing.md)\n```\n~~~\n# nor this\n~~~\n")
+        self.assertIn("- [A](a.md)", self.summary())
+
+    def test_subfolders_are_ignored(self):
+        self.write("old/page.md", "# Old\n[x](missing.md)\n")
+        self.assertNotIn("Old", self.summary())
 
     def test_broken_link_with_and_without_anchor(self):
         self.write("a.md", "# A\n[x](missing.md) and [y](gone.md#part)\n")

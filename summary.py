@@ -1,6 +1,8 @@
 """Write SUMMARY.md for mdBook from the pages in a docs folder, and check links between pages.
 
 Usage: python summary.py <docs folder>
+Only *.md files directly in the folder are pages; subfolders are ignored (not listed, not checked).
+A page is titled by its first '# ' line (outside code fences), else by its file name ('index.md' -> Home).
 Prints nothing on success. On failure exits non-zero with one line per problem.
 """
 import re
@@ -11,10 +13,26 @@ LINK = re.compile(r"\]\(([^)\s#]+\.md)(?:#[^)\s]*)?\)")
 SCHEME = re.compile(r"[a-z][a-z0-9+.-]*:", re.I)
 
 
+def prose_lines(text):
+    """Yield the lines outside fenced code blocks."""
+    fenced = False
+    for line in text.splitlines():
+        if line.lstrip().startswith(("```", "~~~")):
+            fenced = not fenced
+        elif not fenced:
+            yield line
+
+
+def file_title(name):
+    if name == "index.md":
+        return "Home"
+    words = name[:-3].replace("-", " ").replace("_", " ")
+    return words[:1].upper() + words[1:]
+
+
 def main(src):
     src = Path(src)
-    problems = [f"{f.relative_to(src).as_posix()}: pages must be directly in the docs folder"
-                for f in sorted(src.rglob("*.md")) if f.parent != src]
+    problems = []
     names = sorted(f.name for f in src.glob("*.md") if f.name != "SUMMARY.md")
     if "index.md" not in names:
         problems.append("index.md is missing")
@@ -23,13 +41,10 @@ def main(src):
         names.insert(0, "index.md")
     entries = []
     for name in names:
-        text = (src / name).read_text("utf-8-sig")
-        title = next((line[2:].strip() for line in text.splitlines() if line.startswith("# ")), None)
-        if title:
-            entries.append(f"- [{title}]({name})")
-        else:
-            problems.append(f"{name}: no '# ' title")
-        for target in LINK.findall(text):
+        lines = list(prose_lines((src / name).read_text("utf-8-sig")))
+        title = next((line[2:].strip() for line in lines if line.startswith("# ")), "") or file_title(name)
+        entries.append(f"- [{title}]({name})")
+        for target in LINK.findall("\n".join(lines)):
             if not SCHEME.match(target) and target.removeprefix("./") not in names:
                 problems.append(f"{name}: broken link to {target}")
     if problems:

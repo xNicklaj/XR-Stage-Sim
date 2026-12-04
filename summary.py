@@ -13,14 +13,21 @@ LINK = re.compile(r"\]\(([^)\s#]+\.md)(?:#[^)\s]*)?\)")
 SCHEME = re.compile(r"[a-z][a-z0-9+.-]*:", re.I)
 
 
+FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
+
+
 def prose_lines(text):
-    """Yield the lines outside fenced code blocks."""
-    fenced = False
+    """Yield the lines outside fenced code blocks (CommonMark: same character, at least as long)."""
+    fence = None
     for line in text.splitlines():
-        if line.lstrip().startswith(("```", "~~~")):
-            fenced = not fenced
-        elif not fenced:
-            yield line
+        found = FENCE.fullmatch(line)
+        if fence is None:
+            if found and not (found[1][0] == "`" and "`" in found[2]):
+                fence = found[1]
+            else:
+                yield line
+        elif found and found[1][0] == fence[0] and len(found[1]) >= len(fence) and not found[2].strip():
+            fence = None
 
 
 def file_title(name):

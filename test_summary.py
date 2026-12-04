@@ -62,7 +62,24 @@ class SummaryTest(unittest.TestCase):
 
     def test_subfolders_are_ignored(self):
         self.write("old/page.md", "# Old\n[x](missing.md)\n")
-        self.assertNotIn("Old", self.summary())
+        self.assertEqual(self.summary(), "# Summary\n\n- [Home](index.md)\n")
+
+    def test_broken_link_after_a_closed_fence_is_reported(self):
+        for fenced in (
+            "```\ncode\n```\n",
+            "```\n~~~\n```\n",  # ~~~ does not close a ``` block
+            "````\n```\ncode\n```\n````\n",  # shorter fence does not close a longer one
+            "~~~\n```\n~~~\n",
+            "```x``` is not a fence\n",
+        ):
+            with self.subTest(fenced=fenced):
+                self.write("a.md", fenced + "[x](missing.md)\n")
+                self.assertEqual(self.fail_message(), "a.md: broken link to missing.md")
+
+    def test_crlf_fence(self):
+        text = "```RNRNmissing [x](gone.md)RN```RNRN[y](lost.md)RN".replace("RN", chr(13) + chr(10))
+        (self.src / "a.md").write_bytes(text.encode())
+        self.assertEqual(self.fail_message(), "a.md: broken link to lost.md")
 
     def test_broken_link_with_and_without_anchor(self):
         self.write("a.md", "# A\n[x](missing.md) and [y](gone.md#part)\n")

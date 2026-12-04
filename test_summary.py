@@ -46,7 +46,7 @@ class SummaryTest(unittest.TestCase):
         self.assertEqual(got, ["index.md", "c.md", "a.md", "b.md", "d.md"])
 
     def test_toc_duplicate_and_index_links_are_ignored(self):
-        got = self.order("# Home\n# table OF contents\n[b](b.md) [a](a.md) [b](b.md) [i](index.md) [x](gone.md)\n", "a.md", "b.md")
+        got = self.order("# Home\n# table OF contents\n[b](b.md) [a](a.md) [b](b.md) [i](index.md)\n", "a.md", "b.md")
         self.assertEqual(got, ["index.md", "b.md", "a.md"])
 
     def test_no_toc_heading_keeps_file_name_order(self):

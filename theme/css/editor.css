@@ -163,6 +163,10 @@ html.light, html.rust, html.coal, html.navy, html.ayu {
     line-height: 1.6;
 }
 
+.content main > :first-child {
+    margin-top: 0;
+}
+
 .content main > :last-child {
     margin-bottom: 0;
 }
@@ -207,7 +211,6 @@ html.light, html.rust, html.coal, html.navy, html.ayu {
 .content main > p,
 .content main > ul,
 .content main > ol {
-    max-width: 75ch;
     line-height: 1.6;
 }
 

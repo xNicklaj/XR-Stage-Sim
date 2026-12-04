@@ -35,6 +35,56 @@ class SummaryTest(unittest.TestCase):
             "# Summary\n\n- [Home](index.md)\n- [Architecture](architecture.md)\n- [VR setup](vr.md)\n",
         )
 
+    def order(self, index, *pages):
+        self.write("index.md", index)
+        for page in pages:
+            self.write(page, "# " + page[:-3] + "\n")
+        return [line.split("(")[1][:-1] for line in self.summary().splitlines()[2:]]
+
+    def test_toc_order_then_unlisted_sorted(self):
+        got = self.order("# Home\n## Table of Contents\n- [c](c.md)\n- [a](./a.md)\n## Next\n[b](b.md)\n", "a.md", "b.md", "c.md", "d.md")
+        self.assertEqual(got, ["index.md", "c.md", "a.md", "b.md", "d.md"])
+
+    def test_toc_duplicate_and_index_links_are_ignored(self):
+        got = self.order("# Home\n# table OF contents\n[b](b.md) [a](a.md) [b](b.md) [i](index.md)\n", "a.md", "b.md")
+        self.assertEqual(got, ["index.md", "b.md", "a.md"])
+
+    def test_no_toc_heading_keeps_file_name_order(self):
+        got = self.order("# Home\n## Contents\n[b](b.md)\n", "a.md", "b.md")
+        self.assertEqual(got, ["index.md", "a.md", "b.md"])
+
+    def test_toc_inside_fence_is_ignored(self):
+        got = self.order("# Home\n```\n## Table of Contents\n[b](b.md)\n```\n", "a.md", "b.md")
+        self.assertEqual(got, ["index.md", "a.md", "b.md"])
+
+    def titles(self, index, pages):
+        self.write("index.md", index)
+        for page, text in pages.items():
+            self.write(page, text)
+        return self.summary().splitlines()[2:]
+
+    def test_toc_text_beats_heading_and_file_name(self):
+        got = self.titles("# Home\n## Table of Contents\n- [Installation & Setup](setup.md)\n- [ Working in VR ](vr-use.md)\n",
+                          {"setup.md": "# Setup\n", "vr-use.md": "no heading\n"})
+        self.assertEqual(got, ["- [Home](index.md)", "- [Installation & Setup](setup.md)", "- [Working in VR](vr-use.md)"])
+
+    def test_toc_first_mention_wins(self):
+        got = self.titles("# Home\n## Table of Contents\n[First](a.md) [Second](./a.md)\n", {"a.md": "# A\n"})
+        self.assertEqual(got, ["- [Home](index.md)", "- [First](a.md)"])
+
+    def test_unlisted_page_and_empty_text_keep_old_rule(self):
+        got = self.titles("# Home\n## Table of Contents\n[ ](a.md) [](b-page.md)\n",
+                          {"a.md": "# A title\n", "b-page.md": "x\n", "c.md": "# C\n"})
+        self.assertEqual(got, ["- [Home](index.md)", "- [A title](a.md)", "- [B page](b-page.md)", "- [C](c.md)"])
+
+    def test_title_punctuation_and_bracket_escape(self):
+        got = self.titles("# Home\n## Table of Contents\n[Permission, Roles & Users](p.md)\n", {"p.md": "# P\n", "q.md": "# Q [beta]\n"})
+        self.assertEqual(got, ["- [Home](index.md)", "- [Permission, Roles & Users](p.md)", r"- [Q \[beta\]](q.md)"])
+
+    def test_toc_text_with_bracket_keeps_order_and_uses_heading(self):
+        got = self.titles("# Home\n## Table of Contents\n- [Q [beta]](q.md)\n- [A](a.md)\n", {"q.md": "# Q heading\n", "a.md": "# A\n"})
+        self.assertEqual(got, ["- [Home](index.md)", "- [Q heading](q.md)", "- [A](a.md)"])
+
     def test_bom_is_ignored(self):
         self.write("index.md", "# Home\n", "utf-8-sig")
         self.assertIn("- [Home](index.md)", self.summary())

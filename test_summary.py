@@ -35,6 +35,28 @@ class SummaryTest(unittest.TestCase):
             "# Summary\n\n- [Home](index.md)\n- [Architecture](architecture.md)\n- [VR setup](vr.md)\n",
         )
 
+    def order(self, index, *pages):
+        self.write("index.md", index)
+        for page in pages:
+            self.write(page, "# " + page[:-3] + "\n")
+        return [line.split("(")[1][:-1] for line in self.summary().splitlines()[2:]]
+
+    def test_toc_order_then_unlisted_sorted(self):
+        got = self.order("# Home\n## Table of Contents\n- [c](c.md)\n- [a](./a.md)\n## Next\n[b](b.md)\n", "a.md", "b.md", "c.md", "d.md")
+        self.assertEqual(got, ["index.md", "c.md", "a.md", "b.md", "d.md"])
+
+    def test_toc_duplicate_and_index_links_are_ignored(self):
+        got = self.order("# Home\n# table OF contents\n[b](b.md) [a](a.md) [b](b.md) [i](index.md) [x](gone.md)\n", "a.md", "b.md")
+        self.assertEqual(got, ["index.md", "b.md", "a.md"])
+
+    def test_no_toc_heading_keeps_file_name_order(self):
+        got = self.order("# Home\n## Contents\n[b](b.md)\n", "a.md", "b.md")
+        self.assertEqual(got, ["index.md", "a.md", "b.md"])
+
+    def test_toc_inside_fence_is_ignored(self):
+        got = self.order("# Home\n```\n## Table of Contents\n[b](b.md)\n```\n", "a.md", "b.md")
+        self.assertEqual(got, ["index.md", "a.md", "b.md"])
+
     def test_bom_is_ignored(self):
         self.write("index.md", "# Home\n", "utf-8-sig")
         self.assertIn("- [Home](index.md)", self.summary())

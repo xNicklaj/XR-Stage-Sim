@@ -81,6 +81,10 @@ class SummaryTest(unittest.TestCase):
         got = self.titles("# Home\n## Table of Contents\n[Permission, Roles & Users](p.md)\n", {"p.md": "# P\n", "q.md": "# Q [beta]\n"})
         self.assertEqual(got, ["- [Home](index.md)", "- [Permission, Roles & Users](p.md)", r"- [Q \[beta\]](q.md)"])
 
+    def test_toc_text_with_bracket_keeps_order_and_uses_heading(self):
+        got = self.titles("# Home\n## Table of Contents\n- [Q [beta]](q.md)\n- [A](a.md)\n", {"q.md": "# Q heading\n", "a.md": "# A\n"})
+        self.assertEqual(got, ["- [Home](index.md)", "- [Q heading](q.md)", "- [A](a.md)"])
+
     def test_bom_is_ignored(self):
         self.write("index.md", "# Home\n", "utf-8-sig")
         self.assertIn("- [Home](index.md)", self.summary())

@@ -12,8 +12,9 @@ import sys
 from pathlib import Path
 
 LINK = re.compile(r"\]\(([^)\s#]+\.md)(?:#[^)\s]*)?\)")
-# shortcut: link text cannot hold ']' (escaped or nested); widen the pattern if a TOC entry ever needs one.
-TOC_LINK = re.compile(r"\[([^\]]*)" + LINK.pattern)
+# shortcut: link text holding ']' (escaped or nested) is not read, so that page's title falls back to its
+# '# ' heading (its order is kept); widen the pattern if a TOC entry ever needs one.
+TOC_LINK = re.compile(r"(?:\[([^\]]*))?" + LINK.pattern)
 SCHEME = re.compile(r"[a-z][a-z0-9+.-]*:", re.I)
 
 

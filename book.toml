@@ -1,0 +1,24 @@
+[book]
+title = "XR Stage Sim"
+language = "en"
+src = "docs"
+
+[build]
+build-dir = "site"
+create-missing = false
+
+[output.html]
+site-url = "/XR-Stage-Sim/"
+default-theme = "coal"
+preferred-dark-theme = "coal"
+no-section-label = true
+additional-css = ["theme/css/editor.css"]
+
+[output.html.redirect]
+"/architecture/index.html" = "../architecture.html"
+"/details/index.html" = "../details.html"
+"/equipment/index.html" = "../equipment.html"
+"/features/index.html" = "../features.html"
+"/permissions/index.html" = "../permissions.html"
+"/setup/index.html" = "../setup.html"
+"/vr/index.html" = "../vr.html"

@@ -148,6 +148,11 @@ html.light, html.rust, html.coal, html.navy, html.ayu {
     color: var(--ed-bright);
 }
 
+/* Wins over the plain link colour above, so the current section stays marked. */
+.sidebar .chapter a.current-header {
+    color: var(--ed-bright);
+}
+
 /* Main panel */
 .content main {
     margin-block-start: 8px;
@@ -265,6 +270,12 @@ table tbody td:first-child {
 pre,
 .hljs {
     background: var(--ed-recessed);
+}
+
+/* The light highlight.js sheet sets black text; the token colours stay untouched. */
+html.light .hljs,
+html.rust .hljs {
+    color: var(--ed-text);
 }
 
 pre {

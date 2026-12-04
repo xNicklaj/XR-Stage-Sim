@@ -1,7 +1,7 @@
-/* Dark look inspired by the Unreal Editor, on top of the built-in MkDocs theme. */
+/* Dark look inspired by the Unreal Editor, on top of the built-in mdBook theme (0.5.x). */
 
-/* Any theme value: another site on the same domain may have saved "light" in this browser. */
-html[data-bs-theme] {
+/* Every theme class: another site on the same domain may have saved "light" in this browser. */
+html.light, html.rust, html.coal, html.navy, html.ayu {
     --ed-recessed: #0f0f0f;
     --ed-window: #151515;
     --ed-panel: #242424;
@@ -14,165 +14,173 @@ html[data-bs-theme] {
     --ed-link: #62b5ff;
     --ed-pad: 24px;
 
+    --content-max-width: 920px;
+
+    --bg: var(--ed-window);
+    --fg: var(--ed-text);
+
+    --sidebar-bg: var(--ed-panel);
+    --sidebar-fg: var(--ed-text);
+    --sidebar-non-existant: var(--ed-muted);
+    --sidebar-active: var(--ed-select);
+    --sidebar-spacer: var(--ed-header);
+    --sidebar-header-border-color: var(--ed-select);
+
+    --scrollbar: #575757;
+
+    --icons: var(--ed-muted);
+    --icons-hover: var(--ed-bright);
+
+    --links: var(--ed-link);
+
+    --inline-code-color: var(--ed-text);
+
+    --theme-popup-bg: var(--ed-panel);
+    --theme-popup-border: #4a4a4a;
+    --theme-hover: var(--ed-hover);
+
+    --quote-bg: var(--ed-window);
+    --quote-border: var(--ed-select);
+
+    --warning-border: #ff8e00;
+
+    --table-border-color: var(--ed-window);
+    --table-header-bg: var(--ed-window);
+    --table-alternate-bg: #2a2a2a;
+
+    --searchbar-border-color: #808080;
+    --searchbar-bg: var(--ed-recessed);
+    --searchbar-fg: var(--ed-bright);
+    --searchbar-shadow-color: transparent;
+    --searchresults-header-fg: var(--ed-muted);
+    --searchresults-border-color: #808080;
+    --searchresults-li-bg: var(--ed-header);
+    --search-mark-bg: var(--ed-select);
+
+    --color-scheme: dark;
+
+    --copy-button-filter: invert(67%);
+    --copy-button-filter-hover: invert(100%);
+
+    --footnote-highlight: var(--ed-select);
+
+    --overlay-bg: rgba(0, 0, 0, 0.5);
+
+    --blockquote-note-color: #4493f8;
+    --blockquote-tip-color: #08ae08;
+    --blockquote-important-color: #ab7df8;
+    --blockquote-warning-color: #d29922;
+    --blockquote-caution-color: #d91b29;
+
     color-scheme: dark;
     scrollbar-color: #575757 var(--ed-window);
-
-    --bs-body-font-family: Roboto, "Segoe UI", system-ui, sans-serif;
-    --bs-body-bg: var(--ed-window);
-    --bs-body-bg-rgb: 21, 21, 21;
-    --bs-body-color: var(--ed-text);
-    --bs-body-color-rgb: 217, 217, 217;
-    --bs-tertiary-bg: var(--ed-panel);
-    --bs-tertiary-bg-rgb: 36, 36, 36;
-    --bs-border-color: var(--ed-header);
-    --bs-link-color: var(--ed-link);
-    --bs-link-color-rgb: 98, 181, 255;
-    --bs-link-hover-color: var(--ed-bright);
-    --bs-link-hover-color-rgb: 255, 255, 255;
-}
-
-body {
-    line-height: 1.6;
-}
-
-body::before {
-    background: var(--ed-window);
-}
-
-/* Specific enough to beat Bootstrap, which hides the outline on navigation links. */
-html[data-bs-theme] :focus-visible {
-    outline: 2px solid var(--ed-bright);
-    outline-offset: 2px;
-}
-
-/* Inside the link, because the outline panel cuts off anything outside it. */
-html[data-bs-theme] .bs-sidebar :focus-visible {
-    outline-offset: -2px;
-}
-
-/* Layout: an outline panel next to a main panel */
-.container {
-    max-width: 1160px;
-    padding-inline: 16px;
-}
-
-.row:has(> [role="main"]) {
-    display: grid;
-    gap: 8px;
-    margin: 0;
-}
-
-.row > .col-md-3,
-.row > .col-md-9 {
-    width: auto;
-    padding: 0;
-}
-
-.row > [role="main"] {
-    min-width: 0;
-    padding: var(--ed-pad);
-    border-top: 2px solid var(--ed-select);
-    border-radius: 4px;
-    background: var(--ed-panel);
-}
-
-@media (min-width: 768px) {
-    .row:has(> [role="main"]) {
-        grid-template-columns: 220px minmax(0, 1fr);
-    }
+    font-family: Roboto, "Segoe UI", system-ui, sans-serif;
 }
 
 @media (max-width: 767.98px) {
-    html[data-bs-theme] {
+    html.light, html.rust, html.coal, html.navy, html.ayu {
         --ed-pad: 16px;
     }
 }
 
-/* Top bar */
-.nav-link,
-.navbar-brand {
-    text-shadow: none;
-}
-
-.navbar.fixed-top {
-    border: 0;
-    background: var(--ed-recessed) !important;
-    box-shadow: none;
-}
-
-.navbar .navbar-brand,
-.navbar .nav-link {
-    color: var(--ed-text);
-}
-
-.navbar .navbar-brand {
+::selection {
+    background: var(--ed-select);
     color: var(--ed-bright);
+}
+
+/* The look is fixed, so there is nothing to pick. */
+#mdbook-theme-toggle,
+#mdbook-theme-list {
+    display: none !important;
+}
+
+/* Visible focus. Inside the link in the sidebar, because the sidebar clips anything outside it. */
+:focus-visible {
+    outline: 2px solid var(--ed-bright);
+    outline-offset: 2px;
+}
+
+.sidebar :focus-visible {
+    outline-offset: -2px;
+}
+
+/* Top bar */
+#mdbook-menu-bar {
+    background: var(--ed-recessed);
+    border-block-end-color: var(--ed-recessed);
+}
+
+.menu-title {
+    color: var(--ed-bright);
+    font-size: 2rem;
     font-weight: 600;
 }
 
-.navbar .nav-link:hover,
-.navbar .nav-link.active {
-    color: var(--ed-bright);
-}
-
-.navbar .nav-link.disabled {
-    color: var(--ed-muted);
+.nav-chapters:hover {
+    background: var(--ed-hover);
 }
 
 /* Outline */
-.bs-sidebar.affix {
-    z-index: 1;
+.sidebar .chapter {
+    line-height: 1.5em;
 }
 
-.bs-sidebar .card {
-    border: 0;
+.sidebar .chapter li.chapter-item {
+    margin-block-start: 2px;
+}
+
+.sidebar .chapter li a {
+    display: block;
+    flex: 1;
+    padding: 6px 10px;
     border-radius: 4px;
-}
-
-.bs-sidebar .navbar-toggler {
-    width: 100%;
-    min-height: 44px;
-    border: 0;
-    background: var(--ed-panel);
     color: var(--ed-text);
-}
-
-.bs-sidebar .nav > li > a {
-    border: 0;
-    color: var(--ed-text);
-    font-weight: 400;
     overflow-wrap: anywhere;
 }
 
-.bs-sidebar .nav > li > a:hover,
-.bs-sidebar .nav > li > a:focus {
-    border: 0;
+.sidebar .chapter li a:hover {
     background: var(--ed-hover);
     color: var(--ed-bright);
 }
 
-.bs-sidebar .nav > li > a.active,
-.bs-sidebar .nav > li > a.active:hover,
-.bs-sidebar .nav > li > a.active:focus {
-    border: 0;
+.sidebar .chapter li a.active {
     background: var(--ed-select);
     color: var(--ed-bright);
-    font-weight: 400;
+}
+
+/* Main panel */
+.content main {
+    margin-block-start: 8px;
+    padding: var(--ed-pad);
+    border-top: 2px solid var(--ed-select);
+    border-radius: 4px;
+    background: var(--ed-panel);
+    line-height: 1.6;
+}
+
+.content main > :last-child {
+    margin-bottom: 0;
 }
 
 /* Text. Sections look like the category bars of a details panel. */
-h1, h2, h3, h4, h5, h6 {
+.content main h1,
+.content main h2,
+.content main h3,
+.content main h4,
+.content main h5,
+.content main h6,
+.content .header:link,
+.content .header:visited {
     color: var(--ed-bright);
     font-weight: 600;
-    text-shadow: none;
 }
 
-[role="main"] h1 {
-    margin-bottom: 12px;
+.content main h1 {
+    margin: 0 0 12px;
     font-size: 32px;
 }
 
-[role="main"] h2 {
+.content main h2 {
     margin: 32px calc(-1 * var(--ed-pad)) 16px;
     padding: 8px var(--ed-pad);
     background: var(--ed-header);
@@ -180,172 +188,132 @@ h1, h2, h3, h4, h5, h6 {
     line-height: 1.4;
 }
 
-[role="main"] h3 {
-    margin-top: 24px;
+.content main h3 {
+    margin-block-start: 24px;
     font-size: 17px;
 }
 
-[role="main"] h4, [role="main"] h5, [role="main"] h6 {
+.content main h4,
+.content main h5,
+.content main h6 {
     font-size: 16px;
 }
 
-[role="main"] > p,
-[role="main"] > ul,
-[role="main"] > ol {
+.content main > p,
+.content main > ul,
+.content main > ol {
     max-width: 75ch;
+    line-height: 1.6;
 }
 
-[role="main"] > :last-child {
-    margin-bottom: 0;
-}
-
-[role="main"] li + li {
+.content main li + li {
     margin-top: 4px;
 }
 
-[role="main"] img {
-    padding: 0;
-    border: 0;
-    background: none;
+.content img {
+    height: auto;
 }
 
 blockquote {
-    border-color: var(--ed-select);
+    border-block: 0;
+    border-inline-start: 4px solid var(--ed-select);
+    border-radius: 0 4px 4px 0;
 }
 
 /* Tables look like property rows */
-.table {
-    --bs-table-bg: var(--ed-panel);
-    --bs-table-color: var(--ed-text);
-    --bs-table-striped-bg: #2a2a2a;
-    --bs-table-striped-color: var(--ed-text);
-    --bs-table-hover-bg: var(--ed-hover);
-    --bs-table-hover-color: var(--ed-bright);
-    --bs-table-border-color: var(--ed-window);
+table {
+    width: 100%;
     margin: 20px 0;
 }
 
-.table > thead > tr > th {
-    background: var(--ed-window);
-    color: var(--ed-text);
-    font-weight: 600;
-}
-
-.table > :not(caption) > * > * {
+table td,
+table thead th {
     padding: 8px 12px;
 }
 
-.table td:first-child {
+table thead th {
+    color: var(--ed-text);
+    font-weight: 600;
+    text-align: start;
+}
+
+table tbody tr {
+    background: var(--ed-panel);
+}
+
+table tbody tr:nth-child(2n) {
+    background: var(--table-alternate-bg);
+}
+
+table tbody tr:hover {
+    background: var(--ed-hover);
     color: var(--ed-bright);
 }
 
-/* Wide tables scroll on their own instead of widening the page. */
-@media (max-width: 767.98px) {
-    [role="main"] .table {
-        display: block;
-        overflow-x: auto;
-    }
+table tbody td:first-child {
+    color: var(--ed-bright);
+}
 
-    [role="main"] td:last-child {
+/* Wide tables scroll on their own (.table-wrapper) instead of widening the page. */
+@media (max-width: 767.98px) {
+    table td:last-child {
         min-width: 150px;
     }
 }
 
 /* Code */
 pre,
-code,
 .hljs {
-    border-color: var(--ed-header);
     background: var(--ed-recessed);
-    color: var(--ed-text);
-}
-
-code {
-    border-radius: 3px;
 }
 
 pre {
+    border: 1px solid var(--ed-header);
     border-radius: 4px;
 }
 
-pre code {
+:not(pre) > .hljs {
+    border: 1px solid var(--ed-header);
+}
+
+pre > code {
     font-size: 14px;
 }
 
+pre > .buttons :hover {
+    color: var(--ed-bright);
+}
+
 kbd {
+    border-color: var(--ed-header);
     background: var(--ed-header);
     color: var(--ed-bright);
     box-shadow: none;
 }
 
-/* Search, shortcuts and menus */
-.modal-content,
-.dropdown-menu {
-    border: 1px solid #4a4a4a;
+/* Search and shortcuts */
+#mdbook-searchbar {
     border-radius: 4px;
-    background: var(--ed-panel);
-    color: var(--ed-text);
 }
 
-.modal-header {
-    background: var(--ed-header);
-}
-
-#mkdocs_search_modal .modal-footer {
-    display: none;
-}
-
-#mkdocs-search-results {
-    margin-top: 20px;
-}
-
-#mkdocs-search-results h3 {
-    font-size: 18px;
-}
-
-.form-control,
-.form-control:focus {
-    border-color: #808080;
-    border-radius: 4px;
-    background: var(--ed-recessed);
-    color: var(--ed-bright);
-}
-
-.form-control:focus {
+#mdbook-searchbar:focus,
+#mdbook-searchbar.active {
     border-color: var(--ed-link);
     box-shadow: none;
 }
 
-.form-control::placeholder {
+#mdbook-searchbar::placeholder {
     color: var(--ed-muted);
 }
 
-.btn-close {
-    filter: invert(1);
+.spinner-wrapper {
+    background: var(--ed-recessed);
 }
 
-.dropdown-item {
-    color: var(--ed-text);
-}
-
-.dropdown-item:hover,
-.dropdown-item:focus {
-    background: var(--ed-hover);
+mark {
     color: var(--ed-bright);
 }
 
-.dropdown-item.active,
-.dropdown-item:active {
-    background: var(--ed-select);
-    color: var(--ed-bright);
-}
-
-footer {
-    color: var(--ed-muted);
-    font-size: 14px;
-    font-weight: 400;
-}
-
-footer hr {
-    display: none;
+#mdbook-help-popup {
+    background: var(--ed-panel);
 }

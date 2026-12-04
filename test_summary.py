@@ -57,6 +57,30 @@ class SummaryTest(unittest.TestCase):
         got = self.order("# Home\n```\n## Table of Contents\n[b](b.md)\n```\n", "a.md", "b.md")
         self.assertEqual(got, ["index.md", "a.md", "b.md"])
 
+    def titles(self, index, pages):
+        self.write("index.md", index)
+        for page, text in pages.items():
+            self.write(page, text)
+        return self.summary().splitlines()[2:]
+
+    def test_toc_text_beats_heading_and_file_name(self):
+        got = self.titles("# Home\n## Table of Contents\n- [Installation & Setup](setup.md)\n- [ Working in VR ](vr-use.md)\n",
+                          {"setup.md": "# Setup\n", "vr-use.md": "no heading\n"})
+        self.assertEqual(got, ["- [Home](index.md)", "- [Installation & Setup](setup.md)", "- [Working in VR](vr-use.md)"])
+
+    def test_toc_first_mention_wins(self):
+        got = self.titles("# Home\n## Table of Contents\n[First](a.md) [Second](./a.md)\n", {"a.md": "# A\n"})
+        self.assertEqual(got, ["- [Home](index.md)", "- [First](a.md)"])
+
+    def test_unlisted_page_and_empty_text_keep_old_rule(self):
+        got = self.titles("# Home\n## Table of Contents\n[ ](a.md) [](b-page.md)\n",
+                          {"a.md": "# A title\n", "b-page.md": "x\n", "c.md": "# C\n"})
+        self.assertEqual(got, ["- [Home](index.md)", "- [A title](a.md)", "- [B page](b-page.md)", "- [C](c.md)"])
+
+    def test_title_punctuation_and_bracket_escape(self):
+        got = self.titles("# Home\n## Table of Contents\n[Permission, Roles & Users](p.md)\n", {"p.md": "# P\n", "q.md": "# Q [beta]\n"})
+        self.assertEqual(got, ["- [Home](index.md)", "- [Permission, Roles & Users](p.md)", r"- [Q \[beta\]](q.md)"])
+
     def test_bom_is_ignored(self):
         self.write("index.md", "# Home\n", "utf-8-sig")
         self.assertIn("- [Home](index.md)", self.summary())

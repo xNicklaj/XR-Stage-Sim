@@ -2,7 +2,8 @@
 
 Usage: python summary.py <docs folder>
 Only *.md files directly in the folder are pages; subfolders are ignored (not listed, not checked).
-A page is titled by its first '# ' line (outside code fences), else by its file name ('index.md' -> Home).
+A page is titled by its link text in index.md's "Table of Contents" list (first mention), else by its first '# ' line
+(outside code fences), else by its file name ('index.md' -> Home).
 Pages follow index.md, then the order of the links under index.md's "Table of Contents" heading, then the rest by file name.
 Prints nothing on success. On failure exits non-zero with one line per problem.
 """
@@ -11,6 +12,8 @@ import sys
 from pathlib import Path
 
 LINK = re.compile(r"\]\(([^)\s#]+\.md)(?:#[^)\s]*)?\)")
+# shortcut: link text cannot hold ']' (escaped or nested); widen the pattern if a TOC entry ever needs one.
+TOC_LINK = re.compile(r"\[([^\]]*)" + LINK.pattern)
 SCHEME = re.compile(r"[a-z][a-z0-9+.-]*:", re.I)
 
 
@@ -35,7 +38,7 @@ HEADING = re.compile(r" {0,3}#{1,6}[ 	]+(.*?)(?:[ 	]+#+)?[ 	]*")
 
 
 def toc_order(lines):
-    """Page names linked under the first 'Table of Contents' heading, in order, until the next heading."""
+    """(page name, link text) for links under the first 'Table of Contents' heading, in order, until the next heading."""
     section = None
     for line in lines:
         heading = HEADING.fullmatch(line)
@@ -45,7 +48,7 @@ def toc_order(lines):
         elif heading:
             break
         else:
-            section += (t.removeprefix("./") for t in LINK.findall(line))
+            section += ((t.removeprefix("./"), text.strip()) for text, t in TOC_LINK.findall(line))
     return section or []
 
 
@@ -59,16 +62,20 @@ def file_title(name):
 def main(src):
     src = Path(src)
     problems = []
+    listed = {}
     names = sorted(f.name for f in src.glob("*.md") if f.name != "SUMMARY.md")
     if "index.md" not in names:
         problems.append("index.md is missing")
     else:
-        listed = dict.fromkeys(n for n in toc_order(prose_lines((src / "index.md").read_text("utf-8-sig"))) if n in names and n != "index.md")
+        for n, text in toc_order(prose_lines((src / "index.md").read_text("utf-8-sig"))):
+            if n in names and n != "index.md":
+                listed.setdefault(n, text)
         names = ["index.md", *listed, *(n for n in names if n != "index.md" and n not in listed)]
     entries = []
     for name in names:
         lines = list(prose_lines((src / name).read_text("utf-8-sig")))
-        title = next((line[2:].strip() for line in lines if line.startswith("# ")), "") or file_title(name)
+        title = listed.get(name) or next((line[2:].strip() for line in lines if line.startswith("# ")), "") or file_title(name)
+        title = title.replace("[", r"\[").replace("]", r"\]")
         entries.append(f"- [{title}]({name})")
         for target in LINK.findall("\n".join(lines)):
             if not SCHEME.match(target) and target.removeprefix("./") not in names:
